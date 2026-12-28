@@ -104,3 +104,6 @@ node --check background.js
 node --check popup.js
 ```
 
+## Licence
+
+[MIT](LICENSE)
