@@ -279,7 +279,7 @@ document.addEventListener('DOMContentLoaded', () => {
             const draftsByInput = new Map();
 
             for (const [key, entry] of Object.entries(items)) {
-                if (!key.startsWith(cleanUrl)) continue;
+                if (!key.startsWith(`${cleanUrl}|`)) continue;
 
                 // Entries are arrays; tolerate legacy single-object entries
                 const history = Array.isArray(entry) ? entry : [entry];
