@@ -1,21 +1,19 @@
 # Prompt Auto-Saver
 
-A Manifest V3 browser extension that automatically saves your work in text areas and contenteditable chat boxes (ChatGPT, Gemini, Claude, and any site you enable) to `chrome.storage.local`, so a tab crash or accidental refresh never loses your prompt again.
-
-Built from the architecture described in `auto_saver_extension_guide.md` (Advanced Implementation), extended with a rolling history stack, a recovery popup, and per-site activation.
+A Manifest V3 browser extension that automatically saves your work in text areas and contenteditable chat boxes (ChatGPT, Gemini, Claude, and any site you enable) to `chrome.storage.local`, so a tab crash or accidental refresh doesn't lose your prompt.
 
 ---
 
 ## Features
 
-- **Debounced auto-save** — snapshots are taken 2.5s after you stop typing.
+- **Debounced auto-save** — snapshots are taken 2.5s after you stop typing, about every 10s while you keep typing, and when you leave or reload the page.
 - **Textarea + contenteditable support** — works with both plain `<textarea>` elements and the contenteditable editors used by modern AI chat boxes (including inherited editability).
 - **Rolling history stack** — each input keeps its 5 most recent states as an array of `{ text, timestamp }`, newest first; consecutive duplicates and minor backspace-and-type fragments are filtered out.
 - **Recovery popup** — lists the latest drafts for the current page, each with a compact 📋 copy-to-clipboard icon; history states are labeled (`Draft 1 · input_index_0 · 2m ago`).
 - **Client-side search** — a sticky search box filters the rendered draft cards in real time.
 - **JSON export** — one click downloads all saved data as a formatted JSON file.
 - **Garbage collector** — a background service worker purges drafts older than 48 hours hourly via `chrome.alarms`.
-- **Per-site toggle** — enable/disable Auto-Saver for the current site from the popup; host permission is requested on demand and the content script is injected immediately.
+- **Per-site toggle** — enable/disable Auto-Saver for the current site from the popup; host permission is requested on demand, saving starts immediately, and it keeps working after reloads, navigation and browser restarts.
 - **Keyboard shortcut** — `Alt+Shift+S` opens the popup.
 
 ---
@@ -34,8 +32,8 @@ Built from the architecture described in `auto_saver_extension_guide.md` (Advanc
 
 | Action | How |
 |---|---|
-| Enable saving on a site | Open the popup → flip the **Enable Auto-Saver on this site** toggle ON (grant the permission prompt). The script injects instantly. |
-| Disable saving on a site | Flip the toggle OFF — the host permission is revoked. |
+| Enable saving on a site | Open the popup → flip the **Enable Auto-Saver on this site** toggle ON (grant the permission prompt). Saving starts right away and stays on for that site. |
+| Disable saving on a site | Flip the toggle OFF — saving stops at once in open tabs too, and the host permission is revoked. |
 | Recover drafts | Open the popup on that page; the 5 most recent drafts are listed. Click the 📋 icon to copy one. |
 | Find a draft | Type in the **search box** at the top of the popup. |
 | Back up everything | Click **Export Drafts** to download `prompt-auto-saver-export-<timestamp>.json`. |
@@ -49,12 +47,11 @@ Drafts are keyed by the page's sanitized URL (origin + pathname, no volatile que
 
 ```
 manifest.json   MV3 manifest: permissions, background worker, popup, commands
-content.js      Injected saver: debounced capture, URL sanitizer, unique IDs,
-                rolling history stack, defensive storage access (IIFE-wrapped)
+content.js      Injected saver: debounced capture, URL sanitizer, unique IDs
 background.js   Service worker: hourly garbage collector (chrome.alarms),
-                Alt+Shift+S popup shortcut
+                rolling history, runs content.js on enabled sites, Alt+Shift+S popup shortcut
 popup.html      Popup UI: site toggle, search, export button, drafts list, toast
-popup.js        Popup logic: permission toggle + injection, draft recovery,
+popup.js        Popup logic: permission toggle, draft recovery,
                 search filtering, JSON export, copy-to-clipboard
 ```
 
@@ -79,17 +76,17 @@ https://chatgpt.com/c/abc123|input_index_0  →  [
 
 | Permission | Why |
 |---|---|
-| `storage` | Persist drafts and the managed-domain state |
+| `storage` | Store drafts |
 | `tabs` | Read the active tab's URL so drafts can be matched to the current page |
 | `alarms` | Schedule the hourly garbage collector |
-| `scripting` | Inject `content.js` on demand via `chrome.scripting.executeScript` |
-| `optional_host_permissions` (`<all_urls>`) | Request host permission for whichever site the user enables, at runtime |
+| `scripting` | Run `content.js` on the sites the user enables, now and on every later page load |
+| `optional_host_permissions` (`*://*/*`) | Request host permission for whichever site the user enables, at runtime |
 
 ---
 
 ## Known limitations
 
-- **Injection is page-scoped.** The toggle injects `content.js` into the *current* page via `executeScript`. After a reload or navigation the script is re-injected automatically the next time you **open the popup** (permission is still granted), but there is no background-based re-injection on navigation yet.
+- Changes of fewer than 5 characters made within 30 seconds of the last snapshot are not saved, so the last few characters you typed may be missing from a draft.
 - The 5-draft cap is per input in storage; the popup shows the 5 most recent drafts *across all inputs* on the page.
 - Drafts are stored per origin + pathname; pages that serve different content at the same path share a draft pool.
 
@@ -107,4 +104,3 @@ node --check background.js
 node --check popup.js
 ```
 
-Commit history follows the milestone plan in the guide: manifest → content script → garbage collector → recovery popup → history stack → export/search/shortcut → dynamic per-site injection.

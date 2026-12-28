@@ -1,6 +1,6 @@
 # Privacy Policy — Prompt Auto-Saver
 
-**Last updated:** August 30, 2025
+**Last updated:** December 28, 2026
 
 This privacy policy explains what data the Prompt Auto-Saver browser extension ("the extension") collects, how it is used, and the controls you have over it.
 
@@ -54,7 +54,7 @@ Saved drafts are used for exactly one purpose: displaying them in the extension'
 
 - A **garbage collector** runs automatically in the background (once per hour) and **deletes drafts older than 48 hours**.
 - Each input keeps at most its **5 most recent** saved states.
-- You can delete all drafts at any time by disabling the site toggle, uninstalling the extension, or manually clearing browser extension storage.
+- You can delete all drafts at any time by uninstalling the extension. Switching a site off stops saving but keeps its existing drafts until they expire.
 
 ---
 
@@ -65,7 +65,7 @@ Saved drafts are used for exactly one purpose: displaying them in the extension'
 | `storage` | Storing your drafts locally in the browser |
 | `tabs` | Reading the active tab's URL so drafts can be matched to the page you are viewing |
 | `alarms` | Scheduling the periodic cleanup of old drafts |
-| `scripting` | Injecting the save script into the site you enabled |
+| `scripting` | Running the save script on the sites you enabled, including after a page reloads |
 | `optional_host_permissions` | Requesting your consent before saving on any site (nothing is saved on a site until you enable it) |
 
 Host access is requested **only when you turn the toggle on** for a given site, and is revoked when you turn it off.
@@ -80,7 +80,7 @@ Host access is requested **only when you turn the toggle on** for a given site, 
 
 ## 8. Your control and deletion
 
-- **Disable a site:** open the popup and flip "Enable Auto-Saver on this site" OFF — the saved data remains on your device, but collection stops and the host permission is revoked.
+- **Disable a site:** open the popup and flip "Enable Auto-Saver on this site" OFF — the saved data remains on your device, but nothing more is saved and the host permission is revoked.
 - **Export your data:** use the "Export Drafts" button in the popup to download a JSON backup.
 - **Delete everything:** uninstalling the extension removes all of its stored data from your browser.
 

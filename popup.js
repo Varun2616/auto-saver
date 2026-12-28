@@ -85,8 +85,7 @@ function ensureInjected(tabId) {
 
 // Reflect the current permission state for the active tab's origin. If the
 // permission is already granted (toggle renders ON), also ensure content.js
-// is actually injected — it won't be after a reload or navigation, and the
-// user shouldn't have to toggle off and on to recover it.
+// is running, in case background.js could not start it in this tab.
 function initSiteToggle(tab) {
     const originPattern = getOriginPattern(tab.url);
     chrome.permissions.contains({ origins: [originPattern] }, (result) => {
@@ -111,8 +110,7 @@ siteToggle.addEventListener('change', () => {
         const originPattern = getOriginPattern(tab.url);
 
         if (siteToggle.checked) {
-            // Enable: request host permission, then inject content.js
-            // immediately so it works without a page reload.
+            // Enable: background.js starts saving once permission is granted.
             chrome.permissions.request({ origins: [originPattern] }, (granted) => {
                 if (!granted) {
                     siteToggle.checked = false;
@@ -120,28 +118,16 @@ siteToggle.addEventListener('change', () => {
                     return;
                 }
 
-                if (typeof tab.id !== 'number') {
-                    siteToggle.checked = false;
-                    showToast('Unable to inject into this tab.');
-                    return;
-                }
-
-                chrome.scripting.executeScript({
-                    target: { tabId: tab.id },
-                    files: ['content.js']
-                }, () => {
-                    if (chrome.runtime.lastError) {
-                        console.error('Injection failed:', chrome.runtime.lastError.message);
-                        siteToggle.checked = false;
-                        showToast(`Injection failed: ${chrome.runtime.lastError.message}`);
-                        return;
-                    }
-                    showToast('Auto-Saver enabled on this site.');
-                });
+                showToast('Auto-Saver enabled on this site.');
             });
         } else {
             // Disable: revoke the host permission
-            chrome.permissions.remove({ origins: [originPattern] }, () => {
+            chrome.permissions.remove({ origins: [originPattern] }, (removed) => {
+                if (chrome.runtime.lastError || !removed) {
+                    siteToggle.checked = true;
+                    showToast("Couldn't switch off here. Check this extension's site access in your browser.");
+                    return;
+                }
                 showToast('Auto-Saver disabled on this site.');
             });
         }
